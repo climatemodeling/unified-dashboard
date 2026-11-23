@@ -80,10 +80,22 @@ const tabOption = {
     return level === 0;
   },
 
+  rowContextMenu: [
+      {
+          label: "🗑 Delete Row & Children",
+          action: function (e, row) {
+              if (confirm("Delete this row and all its nested children?")) {
+                  deleteTreeRow(row);
+              }
+          },
+      },
+  ],
+
   columns: [],
 
   maxHeight: '82vh',
   height: '100%'
+
 };
 
 /**
@@ -180,6 +192,18 @@ function cellClickFuncGenetic(e, cell) {
     );
   }
   window.open(cellLinkTo, '_blank', 'noopener,noreferrer');
+}
+
+function deleteTreeRow(row) {
+    // Recursively delete all descendants first
+    const children = row.getTreeChildren();
+
+    children.forEach(child => {
+        deleteTreeRow(child);
+    });
+
+    // Then delete the selected row itself
+    row.delete();
 }
 
 exports.tabOption = tabOption;

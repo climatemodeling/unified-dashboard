@@ -588,6 +588,7 @@ async function loadtmpJson(jsfURL) {
     let setNorm = '0';
     if (_config.hasOwnProperty('udcNormType')) {
       switch (_config.udcNormType.toLowerCase()) {
+        case 'standardized':
         case 'standarized':
           setNorm = '1';
           break;

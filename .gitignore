@@ -6,5 +6,8 @@ public/build/css/rev-manifest.json
 *.bak
 *.bak*
 *.map
+dist/*.tmp
+dist/*.json
+session-ses_e99d.md
 
 
