@@ -1,6 +1,6 @@
 {
   "name": "lmt_unified_dashboard",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "LMT Unified Dashboard to show benchmarking results",
   "main": "dist/js/lmtud_bundle.min.js",
   "scripts": {

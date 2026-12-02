@@ -82,10 +82,10 @@ const tabOption = {
 
   rowContextMenu: [
       {
-          label: "🗑 Delete Row & Children",
+          label: "Delete Row & Children",
           action: function (e, row) {
-              if (confirm("Delete this row and all its nested children?")) {
-                  deleteTreeRow(row);
+              if (confirm("Delete this row and all its children?")) {
+                  row.delete();
               }
           },
       },

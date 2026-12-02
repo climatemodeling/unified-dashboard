@@ -357,6 +357,10 @@ async function setConfig(udcUrl = './_lmtUDConfig.json') {
       lmtSettings["ydimOrder"] = _config.ydimOrder;
     }
 
+    if (_config.hasOwnProperty("xdimOrder")){
+      lmtSettings["xdimOrder"] = _config.xdimOrder;
+    }
+
     if (_config.hasOwnProperty("includeColorBar")){
       lmtSettings["includeColorBar"] = _config.includeColorBar;
     }
@@ -1392,6 +1396,8 @@ function initDim(cJson, dimSet) {
     tabTreeJson = tempJson;
   }
 
+
+
   return [ini_xdim, ini_ydim, ini_fxdm];
 }
 
@@ -1517,6 +1523,29 @@ document.addEventListener('jsonReady', function () {
     fitScreen();
     table.redraw();
 
+    if (lmtSettings.hasOwnProperty("xdimOrder")) {
+      const columnOrder = lmtSettings.xdimOrder;
+      const currentOrder = table.getColumns().map(
+        col => col.getField()
+      );
+
+      const firstColumn = currentOrder[0];
+
+      const orderedColumns = [
+        firstColumn,
+        ...columnOrder.filter(
+          name => name !== firstColumn && currentOrder.includes(name)
+        ),
+        ...currentOrder.filter(
+          name => name !== firstColumn && !columnOrder.includes(name)
+        )
+      ];
+
+      for (let i = 1; i < orderedColumns.length; i++) {
+        table.moveColumn(orderedColumns[i], orderedColumns[i - 1], true);
+      }
+    }
+
     if (groupSavedValues) {
       setGroupColumns(groupSavedValues);
     }
@@ -1524,6 +1553,24 @@ document.addEventListener('jsonReady', function () {
     if (_config.hasOwnProperty("columnGroupValues") && lmtSettings.firstLoad) {
       setGroupColumns(Object.keys(_config.columnGroupValues));
     }
+
+    if (_config.hasOwnProperty("groupColumns") && lmtSettings.firstLoad) {
+      setGroupColumnsByMapping(_config.groupColumns);
+    }
+
+    if (_config.hasOwnProperty("firstRowBgColor") && lmtSettings.firstLoad) {
+      _firstRowBgColor = _config.firstRowBgColor;
+    } else {
+      _firstRowBgColor = [];
+    }
+
+    if (_config.hasOwnProperty("firstRowFgColor") && lmtSettings.firstLoad) {
+      _firstRowFgColor = _config.firstRowFgColor;
+    } else {
+      _firstRowFgColor = [];
+    }
+
+    setFirstRowColors(_firstRowBgColor, _firstRowFgColor);
 
     draw_legend();
 
@@ -2171,10 +2218,10 @@ var groupHeaderContextMenu = [
  *   `fontSize`, `fontWeight`.
  * @param {string} value - CSS value.
  */
-function setHeaderStyle(idDom, column, property, value) {
+function setHeaderStyle(idDom, column, property, value, redraw=true) {
   function applyStyleToColumn(col, prop, val) {
     const colElements = getColumnElements(col);
-    
+
     switch (prop) {
       case "backgroundColor":
         colElements.applyBackground(val);
@@ -2202,7 +2249,7 @@ function setHeaderStyle(idDom, column, property, value) {
       applyStyleToColumn(col, property, value);
     });
   }
-  table.redraw(true);
+  if (redraw) table.redraw(true);
 }
 
 
@@ -3058,5 +3105,97 @@ function makeElementDraggable(element) {
   }
 }
 
+function setGroupColumnsByMapping(groupColumns) {
+
+  if (groupColumns == null) {
+    return;
+  }
+
+  const fixedColumn = tabOption.columns[0];
+  const currentColumns = tabOption.columns.slice(1);
+
+  const flattenedColumns = flattenColumns(currentColumns);
+
+  const matchedColumns = new Set();
+  const newGroupColumns = [];
+
+  for (const [groupName, models] of Object.entries(groupColumns)) {
+
+    //const filterColumns = flattenedColumns.filter(col =>
+    //  models.includes(col.title)
+    //);
+
+    // Preserve the order specified in groupColumns
+    const filterColumns = models
+      .map(model => flattenedColumns.find(col => col.title === model))
+      .filter(Boolean);
+
+    if (filterColumns.length > 0) {
+      newGroupColumns.push({
+        title: groupName,
+        columns: filterColumns,
+        headerContextMenu: groupHeaderContextMenu,
+        editableTitle: true
+      });
+    }
+
+    // Track columns already assigned to a group
+    filterColumns.forEach(col => matchedColumns.add(col));
+  }
+
+  // Find columns that don't belong to any group
+  const remainingColumns = flattenedColumns.filter(col =>
+    !matchedColumns.has(col)
+  );
+
+  // Add unmatched columns to Others
+  if (remainingColumns.length > 0) {
+    newGroupColumns.push({
+      title: "Others",
+      columns: remainingColumns,
+      headerContextMenu: groupHeaderContextMenu,
+      editableTitle: true
+    });
+  }
+
+  if (newGroupColumns.length > 0) {
+    table.setColumns([fixedColumn, ...newGroupColumns]);
+  } else {
+    alert("No matching columns found in the table.");
+  }
+}
+
+function setFirstRowColors(firstRowBgColor = [], firstRowFgColor = []) {
+  let index = 0;
+
+  table.getColumns().slice(1).forEach(groupCol => {
+    const subColumns = groupCol.getSubColumns();
+
+    const columns = subColumns.length ? subColumns : [groupCol];
+
+    columns.forEach(col => {
+
+      setHeaderStyle(
+        "fav",
+        col,
+        "backgroundColor",
+        firstRowBgColor[index] ?? "#FFFFFF",
+        false
+      );
+
+      setHeaderStyle(
+        "fav",
+        col,
+        "fontColor",
+        firstRowFgColor[index] ?? "#000000",
+        false
+      );
+
+      index++;
+    });
+  });
+
+  table.redraw(true);
+}
 
 // end of lmt_tab.js
